@@ -2,11 +2,11 @@
 using System.IO;
 using System.Security.Cryptography.X509Certificates;
 
-namespace Deceive;
+namespace Phantom;
 
 internal static class Persistence
 {
-    internal static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Deceive");
+    internal static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Phantom Dancer");
 
     private static readonly string UpdateVersionPath = Path.Combine(DataDir, "updateVersionPrompted");
     private static readonly string DefaultLaunchGamePath = Path.Combine(DataDir, "launchGame");

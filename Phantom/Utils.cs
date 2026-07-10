@@ -7,13 +7,13 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
-namespace Deceive;
+namespace Phantom;
 
 internal static class Utils
 {
@@ -29,7 +29,7 @@ internal static class Utils
     }
 
     /**
-     * Asynchronously checks if the current version of Deceive is the latest version.
+     * Asynchronously checks if the current version of Phantom Dancer is the latest version.
      * If not, and the user has not dismissed the message before, an alert is shown.
      */
     public static async Task CheckForUpdatesAsync()
@@ -37,10 +37,10 @@ internal static class Utils
         try
         {
             var httpClient = new HttpClient();
-            httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Deceive", DeceiveVersion));
+            httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PhantomDancer", DeceiveVersion));
 
             var response =
-                await httpClient.GetAsync("https://api.github.com/repos/molenzwiebel/Deceive/releases/latest");
+                await httpClient.GetAsync("https://api.github.com/repos/stephendo-dev/phantom-dancer/releases/latest");
             var content = await response.Content.ReadAsStringAsync();
             var release = JsonSerializer.Deserialize<JsonNode>(content);
             var latestVersion = release?["tag_name"]?.ToString();
@@ -64,19 +64,19 @@ internal static class Utils
             // Show a message and record the latest shown.
             Persistence.SetPromptedUpdateVersion(latestVersion);
 
-            var result = MessageBox.Show(
-                $"There is a new version of Deceive available: {latestVersion}. You are currently using Deceive {DeceiveVersion}. " +
-                "Deceive updates usually fix critical bugs or adapt to changes by Riot, so it is recommended that you install the latest version.\n\n" +
-                "Press OK to visit the download page, or press Cancel to continue. Don't worry, we won't bother you with this message again if you press cancel.",
-                StartupHandler.DeceiveTitle,
-                MessageBoxButtons.OKCancel,
-                MessageBoxIcon.Information,
-                MessageBoxDefaultButton.Button1
-            );
-
-            if (result is DialogResult.OK)
-                // Open the url in the browser.
-                Process.Start(release?["html_url"]?.ToString()!);
+            Trace.WriteLine($"New version available: {latestVersion}");
+            if (release?["html_url"]?.ToString() is string downloadUrl)
+            {
+                Trace.WriteLine($"Download: {downloadUrl}");
+                try
+                {
+                    Process.Start(downloadUrl);
+                }
+                catch
+                {
+                    // Ignore if unable to open browser
+                }
+            }
         }
         catch
         {
@@ -98,10 +98,10 @@ internal static class Utils
     // Return the currently running Riot Client process, or null if none are running.
     public static Process? GetRiotClientProcess() => Process.GetProcessesByName("RiotClientServices").FirstOrDefault();
 
-    // Checks if there is a running LCU/LoR/VALORANT/RC or Deceive instance.
+    // Checks if there is a running LCU/LoR/VALORANT/RC or Phantom Dancer instance.
     public static bool IsClientRunning() => GetProcesses().Any();
 
-    // Kills the running LCU/LoR/VALORANT/RC or Deceive instance, if applicable.
+    // Kills the running LCU/LoR/VALORANT/RC or Phantom Dancer instance, if applicable.
     public static void KillProcesses()
     {
         try
@@ -115,24 +115,29 @@ internal static class Utils
                 process.WaitForExit();
             }
         }
-        catch (Win32Exception ex)
+        catch (Win32Exception ex) when (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
             // thank you C# and your horrible win32 ecosystem integration, I have no clue if this is correct
             if (ex.NativeErrorCode == -2147467259 || ex.ErrorCode == -2147467259 || ex.ErrorCode == 5 ||
                 ex.NativeErrorCode == 5)
             {
                 // ERROR_ACCESS_DENIED
-                MessageBox.Show(
-                    "Deceive could not stop existing Riot processes because it does not have the right permissions. Please relaunch this application as an administrator and try again.",
-                    StartupHandler.DeceiveTitle,
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error,
-                    MessageBoxDefaultButton.Button1
-                );
+                Trace.WriteLine("ERROR: Phantom Dancer could not stop existing Riot processes because it does not have the right permissions. Please relaunch this application as an administrator.");
                 Environment.Exit(0);
             }
 
             throw ex;
+        }
+        catch (Exception ex)
+        {
+            // macOS/Linux or other exceptions
+            Trace.WriteLine($"Error killing processes: {ex.Message}");
+            if (ex.Message.Contains("Permission") || ex.Message.Contains("permission"))
+            {
+                Trace.WriteLine("ERROR: Phantom Dancer could not stop existing Riot processes because it does not have the right permissions. Please relaunch this application with elevated privileges.");
+                Environment.Exit(0);
+            }
+            throw;
         }
     }
 
@@ -140,10 +145,60 @@ internal static class Utils
     // and returns the path of the client if it does. Else, returns null.
     public static string? GetRiotClientPath()
     {
-        // Find the RiotClientInstalls file.
-        var installPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            "Riot Games/RiotClientInstalls.json");
-        if (!File.Exists(installPath))
+        string? installPath = null;
+
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            // Windows: Look in ProgramData/Riot Games
+            installPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "Riot Games/RiotClientInstalls.json");
+        }
+        else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+        {
+            // macOS: Try multiple locations
+            
+            // 1. Check /Users/Shared/Riot Games (official Riot Client location on macOS)
+            installPath = "/Users/Shared/Riot Games/RiotClientInstalls.json";
+            
+            if (!File.Exists(installPath))
+            {
+                // 2. Try standard ~/Library/Application Support/Riot Games (alternative location)
+                installPath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "Riot Games/RiotClientInstalls.json");
+            }
+            
+            if (!File.Exists(installPath))
+            {
+                // 3. Fallback: Look for League of Legends.app in /Applications (for older/regional versions)
+                var lolAppPath = "/Applications/League of Legends.app/Contents/LoL/LeagueClient.app/Contents/MacOS/LeagueClient";
+                if (File.Exists(lolAppPath))
+                {
+                    Trace.WriteLine($"Found League of Legends client at: {lolAppPath}");
+                    return lolAppPath;
+                }
+                
+                // 4. Alternative: Check for Riot Client in /Applications
+                var riotClientPath = "/Applications/Riot Client.app/Contents/MacOS/RiotClientServices";
+                if (File.Exists(riotClientPath))
+                {
+                    Trace.WriteLine($"Found Riot Client at: {riotClientPath}");
+                    return riotClientPath;
+                }
+                
+                return null;
+            }
+        }
+        else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            // Linux: Look in ~/.config/Riot Games or ~/.local/share/Riot Games
+            var homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            installPath = Path.Combine(homeDir, ".config/Riot Games/RiotClientInstalls.json");
+            if (!File.Exists(installPath))
+                installPath = Path.Combine(homeDir, ".local/share/Riot Games/RiotClientInstalls.json");
+        }
+
+        if (string.IsNullOrEmpty(installPath) || !File.Exists(installPath))
             return null;
 
         try
@@ -178,7 +233,7 @@ internal static class Utils
         {
             Trace.WriteLine("Cached certificate is missing or expiring soon, downloading new certificate.");
             var httpClient = new HttpClient();
-            httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Deceive", DeceiveVersion));
+            httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PhantomDancer", DeceiveVersion));
 
             var response = await httpClient.GetAsync("https://mln.cx/deceive/localhost.pfx");
             response.EnsureSuccessStatusCode();
@@ -217,19 +272,9 @@ internal static class Utils
         if (DeceiveLocalhostResolves())
             return;
 
-        var result = MessageBox.Show(
-            "Your machine is failing to resolve some required domains. You will need to switch DNS servers or add an entry to your hosts file. Please see the Deceive FAQ for more information. Deceive will not work until this issue is resolved. Would you like to open the FAQ now?",
-            StartupHandler.DeceiveTitle,
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question,
-            MessageBoxDefaultButton.Button1
-        );
-
-        if (result is DialogResult.Yes)
-        {
-            Process.Start("https://github.com/molenzwiebel/Deceive#FAQ");
-        }
-
-        Environment.Exit(0);
+        Trace.WriteLine("WARNING: Your machine is failing to resolve deceive-localhost.molenzwiebel.xyz");
+        Trace.WriteLine("You will need to switch DNS servers or add an entry to your hosts file.");
+        Trace.WriteLine("See: https://github.com/stephendo-dev/phantom-dancer#FAQ");
+        Trace.WriteLine("Phantom Dancer will not work until this issue is resolved.");
     }
 }

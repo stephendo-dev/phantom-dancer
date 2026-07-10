@@ -4,48 +4,42 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
-using System.Windows.Forms;
+using Avalonia.Controls;
+using Avalonia.Threading;
 
-namespace Deceive;
+namespace Phantom;
 
 internal static class StartupHandler
 {
-    public static string DeceiveTitle => "Deceive " + Utils.DeceiveVersion;
+    public static string DeceiveTitle => Branding.AppName + " " + Utils.DeceiveVersion;
 
     // Arguments are parsed through System.CommandLine.DragonFruit.
-    /// <param name="args">The game to be launched, or automatically determined if not passed.</param>
+    /// <param name="game">The game to be launched, or automatically determined if not passed.</param>
     /// <param name="gamePatchline">The patchline to be used for launching the game.</param>
     /// <param name="riotClientParams">Any extra parameters to be passed to the Riot Client.</param>
     /// <param name="gameParams">Any extra parameters to be passed to the launched game.</param>
-    [STAThread]
-    public static async Task Main(LaunchGame args = LaunchGame.Auto, string gamePatchline = "live", string? riotClientParams = null, string? gameParams = null)
+    public static async Task RunAsync(LaunchGame game = LaunchGame.Auto, string gamePatchline = "live", string? riotClientParams = null, string? gameParams = null)
     {
         AppDomain.CurrentDomain.UnhandledException += CurrentDomainOnUnhandledException;
-        Application.EnableVisualStyles();
         Trace.Listeners.Add(new ConsoleTraceListener());
-        
+
         Trace.WriteLine($"{DeceiveTitle} starting with arguments:\n" +
-                        $"LaunchGame: {args}\n" +
+                        $"LaunchGame: {game}\n" +
                         $"GamePatchline: {gamePatchline}\n" +
                         $"RiotClientParams: {riotClientParams}\n" +
                         $"GameParams: {gameParams}");
 
         try
         {
-            await StartDeceiveAsync(args, gamePatchline, riotClientParams, gameParams);
+            await StartDeceiveAsync(game, gamePatchline, riotClientParams, gameParams);
         }
         catch (Exception ex)
         {
             Trace.WriteLine(ex);
-            // Show some kind of message so that Deceive doesn't just disappear.
-            MessageBox.Show(
-                "Deceive encountered an error and couldn't properly initialize itself. " +
-                "Please contact the creator through GitHub (https://github.com/molenzwiebel/Deceive) or Discord.\n\n" + ex,
-                DeceiveTitle,
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error,
-                MessageBoxDefaultButton.Button1
-            );
+            await ShowErrorAsync(
+                "Phantom Dancer encountered an error and couldn't properly initialize itself. " +
+                "Please contact the creator through GitHub (https://github.com/stephendo-dev/phantom-dancer) or Discord.\n\n" + ex.Message);
+            Environment.Exit(1);
         }
     }
 
@@ -56,17 +50,16 @@ internal static class StartupHandler
         // allowing that through League/RC's --allow-multiple-clients.
         if (Utils.IsClientRunning() && !(riotClientParams?.Contains("allow-multiple-clients") ?? false))
         {
-            var result = MessageBox.Show(
-                "The Riot Client is currently running. In order to mask your online status, the Riot Client needs to be started by Deceive. " +
-                "Do you want Deceive to stop the Riot Client and games launched by it, so that it can restart with the proper configuration?",
-                DeceiveTitle,
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question,
-                MessageBoxDefaultButton.Button1
-            );
+            var result = await ShowYesNoAsync(
+                Branding.AppName,
+                "The Riot Client is currently running. In order to mask your online status, the Riot Client needs to be started by " + Branding.AppName + ". " +
+                "Do you want " + Branding.AppName + " to stop the Riot Client and games launched by it, so that it can restart with the proper configuration?");
 
-            if (result is not DialogResult.Yes)
+            if (!result)
+            {
+                Environment.Exit(0);
                 return;
+            }
             Utils.KillProcesses();
             await Task.Delay(2000); // Riot Client takes a while to die
         }
@@ -101,15 +94,10 @@ internal static class StartupHandler
         // If the riot client doesn't exist, the user is either severely outdated or has a bugged install.
         if (riotClientPath is null)
         {
-            MessageBox.Show(
-                "Deceive was unable to find the path to the Riot Client. Usually this can be resolved by launching any Riot Games game once, then launching Deceive again. " +
-                "If this does not resolve the issue, please file a bug report through GitHub (https://github.com/molenzwiebel/Deceive) or Discord.",
-                DeceiveTitle,
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error,
-                MessageBoxDefaultButton.Button1
-            );
-
+            await ShowErrorAsync(
+                "Phantom Dancer was unable to find the path to the Riot Client. Usually this can be resolved by launching any Riot Games game once, then launching Phantom Dancer again. " +
+                "If this does not resolve the issue, please file a bug report through GitHub (https://github.com/stephendo-dev/phantom-dancer) or Discord.");
+            Environment.Exit(0);
             return;
         }
 
@@ -117,16 +105,22 @@ internal static class StartupHandler
         if (game is LaunchGame.Auto)
             game = Persistence.GetDefaultLaunchGame();
 
-        // If prompt, display dialog.
+        // If prompt, display a dialog asking which game to launch.
         if (game is LaunchGame.Prompt)
         {
-            new GamePromptForm().ShowDialog();
-            game = GamePromptForm.SelectedGame;
+            game = await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                var dialog = new GameSelectDialog();
+                return await dialog.ShowDialogAsync();
+            }) ?? LaunchGame.Auto;
         }
 
         // If we don't have a concrete game by now, the user has cancelled and nothing we can do.
         if (game is LaunchGame.Prompt or LaunchGame.Auto)
+        {
+            Environment.Exit(0);
             return;
+        }
 
         var launchProduct = game switch
         {
@@ -140,21 +134,16 @@ internal static class StartupHandler
 
         // Step 3: Start proxy web server for clientconfig
         var proxyServer = new ConfigProxy(port);
-        
+
         // Step 4: fetch certificate for MITM
         var serverCertificate = await Utils.GetProxyCertificateAsync();
         if (serverCertificate is null)
         {
-            MessageBox.Show(
-                "Deceive was unable to obtain a necessary security certificate for intercepting and modifying the chat connection. This normally happens when there's " +
+            await ShowErrorAsync(
+                "Phantom Dancer was unable to obtain a necessary security certificate for intercepting and modifying the chat connection. This normally happens when there's " +
                 "a problem with the server that provides the certificate, but it can also be caused by network issues on your end. Please check if there's a new version" +
-                " of Deceive available, check your network connection, or contact the creator through GitHub (https://github.com/molenzwiebel/Deceive) or Discord.",
-                DeceiveTitle,
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error,
-                MessageBoxDefaultButton.Button1
-            );
-
+                " of Phantom Dancer available, check your network connection, or contact the creator through GitHub (https://github.com/stephendo-dev/phantom-dancer) or Discord.");
+            Environment.Exit(0);
             return;
         }
 
@@ -172,13 +161,18 @@ internal static class StartupHandler
 
         Trace.WriteLine($"About to launch Riot Client with parameters:\n{startArgs.Arguments}");
         var riotClient = Process.Start(startArgs);
-        // Kill Deceive when Riot Client has exited, so no ghost Deceive exists.
+        // Kill Phantom Dancer when Riot Client has exited, so no ghost Phantom Dancer exists.
         if (riotClient is not null)
         {
             ListenToRiotClientExit(riotClient);
         }
 
         var mainController = new MainController();
+
+        // Show the menu bar (tray) icon so the user can control Phantom Dancer without
+        // ever touching the terminal.
+        var trayIcon = new TrayIconManager(mainController);
+        trayIcon.Initialize();
 
         // Step 6: Get chat server and port for this player by listening to event from ConfigProxy.
         var servingClients = false;
@@ -196,8 +190,26 @@ internal static class StartupHandler
             }
         };
 
-        // Loop infinitely and handle window messages/tray icon.
-        Application.Run(mainController);
+        // The Avalonia application lifetime keeps the process (and the tray icon)
+        // alive, so we simply return here and let the event loop take over.
+    }
+
+    private static async Task<bool> ShowYesNoAsync(string title, string message)
+    {
+        return await Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            var dialog = new SimpleDialogWindow(title, message, showCancel: true);
+            return await dialog.ShowDialogAsync();
+        });
+    }
+
+    private static async Task ShowErrorAsync(string message)
+    {
+        await Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            var dialog = new SimpleDialogWindow(Branding.AppName + " - Error", message, showCancel: false);
+            await dialog.ShowDialogAsync();
+        });
     }
 
     private static void CurrentDomainOnUnhandledException(object sender, UnhandledExceptionEventArgs e)

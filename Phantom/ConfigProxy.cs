@@ -8,11 +8,10 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 using EmbedIO;
 using EmbedIO.Actions;
 
-namespace Deceive;
+namespace Phantom;
 
 internal class ConfigProxy
 {
@@ -172,18 +171,13 @@ internal class ConfigProxy
         {
             Trace.WriteLine(ex);
 
-            // Show a message instead of failing silently.
-            MessageBox.Show(
-                "Deceive was unable to rewrite a League of Legends configuration file. This normally happens because Riot changed something on their end. " +
-                "Please check if there's a new version of Deceive available, or contact the creator through GitHub (https://github.com/molenzwiebel/Deceive) or Discord if there's not.\n\n" +
-                ex,
-                StartupHandler.DeceiveTitle,
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error,
-                MessageBoxDefaultButton.Button1
-            );
+            // Log error instead of showing dialog
+            Console.WriteLine(
+                "Phantom Dancer was unable to rewrite a League of Legends configuration file. This normally happens because Riot changed something on their end. " +
+                "Please check if there's a new version of Phantom Dancer available, or contact the creator through GitHub (https://github.com/stephendo-dev/phantom-dancer) or Discord if there's not.");
+            Console.WriteLine(ex);
 
-            Application.Exit();
+            Environment.Exit(1);
         }
 
         // Using the builtin EmbedIO methods for sending the response adds some garbage in the front of it.

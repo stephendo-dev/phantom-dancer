@@ -1,7 +1,7 @@
-﻿namespace Deceive;
+﻿namespace Phantom;
 
 /// <summary>
-///     Which game to automatically launch when Deceive is started.
+///     Which game to automatically launch when Phantom Dancer is started.
 /// </summary>
 public enum LaunchGame
 {

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace Deceive;
+namespace Phantom;
 
 internal class ProxiedConnection
 {
@@ -106,12 +106,12 @@ internal class ProxiedConnection
                     InsertedFakePlayer = true;
                     Trace.WriteLine("<!--SERVER TO RC ORIGINAL-->" + content);
                     content = content.Insert(content.IndexOf(roster, StringComparison.Ordinal) + roster.Length,
-                        "<item jid='41c322a1-b328-495b-a004-5ccd3e45eae8@eu1.pvp.net' name='&#9;Deceive Active!' subscription='both' puuid='41c322a1-b328-495b-a004-5ccd3e45eae8'>" +
-                        "<group priority='9999'>Deceive</group>" +
+                        "<item jid='41c322a1-b328-495b-a004-5ccd3e45eae8@eu1.pvp.net' name='&#9;Phantom Active!' subscription='both' puuid='41c322a1-b328-495b-a004-5ccd3e45eae8'>" +
+                        "<group priority='9999'>Phantom</group>" +
                         "<state>online</state>" +
-                        "<id name='&#9;Deceive Active!' tagline='...'/>" +
-                        "<lol name='&#9;Deceive Active!'/>" +
-                        "<platforms><riot name='&#9;Deceive Active' tagline='...'/></platforms>" +
+                        "<id name='&#9;Phantom Active!' tagline='...'/>" +
+                        "<lol name='&#9;Phantom Active!'/>" +
+                        "<platforms><riot name='&#9;Phantom Active' tagline='...'/></platforms>" +
                         "</item>");
                     var contentBytes = Encoding.UTF8.GetBytes(content);
                     await Incoming.WriteAsync(contentBytes, 0, contentBytes.Length);
@@ -195,7 +195,7 @@ internal class ProxiedConnection
                 // player with the proper version and avoid "Version Mismatch" from being shown.
                 //
                 // This isn't technically necessary, but people keep coming in and asking whether
-                // the scary red text means Deceive doesn't work, so might as well do this and
+                // the scary red text means Phantom Dancer doesn't work, so might as well do this and
                 // get a slightly better user experience.
                 if (ValorantVersion is null)
                 {
@@ -258,8 +258,8 @@ internal class ProxiedConnection
                                                "premierPresenceData":
                                                {
                                                    "rosterId": "",
-                                                   "rosterName": "Deceive is active. Ignore any version mismatch warnings.",
-                                                   "rosterTag": "Deceive Active!",
+                                                   "rosterName": "Phantom is active. Ignore any version mismatch warnings.",
+                                                   "rosterTag": "Phantom Active!",
                                                    "rosterType": "VCT",
                                                    "division": 0,
                                                    "score": 0,
@@ -289,7 +289,7 @@ internal class ProxiedConnection
                                                    "isPartyCrossPlayEnabled": false,
                                                    "isPlayerCrossPlayEnabled": false,
                                                    "partyPrecisePlatformTypes": 1,
-                                                   "customGameName": "Deceive Active!",
+                                                   "customGameName": "Phantom Active!",
                                                    "customGameTeam": "",
                                                    "maxPartySize": 5,
                                                    "tournamentId": "",
@@ -316,7 +316,7 @@ internal class ProxiedConnection
         var unixTimeMilliseconds = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
         var presenceMessage =
-            $"<presence from='41c322a1-b328-495b-a004-5ccd3e45eae8@eu1.pvp.net/RC-Deceive' id='b-{randomStanzaId}'>" +
+            $"<presence from='41c322a1-b328-495b-a004-5ccd3e45eae8@eu1.pvp.net/RC-Phantom' id='b-{randomStanzaId}'>" +
             "<games>" +
             $"<keystone><st>chat</st><s.t>{unixTimeMilliseconds}</s.t><s.p>keystone</s.p><pty/></keystone>" +
             $"<league_of_legends><st>chat</st><s.t>{unixTimeMilliseconds}</s.t><s.p>league_of_legends</s.p><s.c>live</s.c><p>{{&quot;pty&quot;:true}}</p></league_of_legends>" + // No Region s.r keeps it in the main "League" category rather than "Other Servers" in every region with "Group Games & Servers" active
@@ -341,7 +341,7 @@ internal class ProxiedConnection
         var stamp = DateTime.UtcNow.AddSeconds(1).ToString("yyyy-MM-dd HH:mm:ss.fff");
 
         var chatMessage =
-            $"<message from='41c322a1-b328-495b-a004-5ccd3e45eae8@eu1.pvp.net/RC-Deceive' stamp='{stamp}' id='fake-{stamp}' type='chat'><body>{message}</body></message>";
+            $"<message from='41c322a1-b328-495b-a004-5ccd3e45eae8@eu1.pvp.net/RC-Phantom' stamp='{stamp}' id='fake-{stamp}' type='chat'><body>{message}</body></message>";
 
         var bytes = Encoding.UTF8.GetBytes(chatMessage);
         await Incoming.WriteAsync(bytes, 0, bytes.Length);
