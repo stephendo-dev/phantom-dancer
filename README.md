@@ -27,7 +27,7 @@ Phantom Dancer works by intercepting traffic between the Riot Client and chat se
 ## Installation
 
 ### macOS
-Download `Phantom.app` or `Phantom.dmg` from the [Releases](https://github.com/yourusername/phantom-dancer/releases) page.
+Download `Phantom.app` or `Phantom.dmg` from the [Releases](https://github.com/stephendo-dev/phantom-dancer/releases) page.
 
 ### Other Platforms
 - **Windows**: `Phantom-Windows.exe`
@@ -43,7 +43,7 @@ Download `Phantom.app` or `Phantom.dmg` from the [Releases](https://github.com/y
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/yourusername/phantom-dancer.git
+   git clone https://github.com/stephendo-dev/phantom-dancer.git
    cd phantom-dancer
    ```
 
