@@ -2,6 +2,8 @@
 
 A modern macOS desktop application that allows you to appear offline in League of Legends, VALORANT, and Legends of Runeterra without losing any functionality.
 
+[![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/stephendo)
+
 ## About
 
 Phantom Dancer is a native macOS port and modernization of the Deceive project, rebuilt from the ground up using modern .NET 9.0 and Avalonia framework. This project brings the offline appearance functionality to macOS users through a clean, native desktop experience.
@@ -137,7 +139,10 @@ Contributions are welcome! Feel free to submit Pull Requests for bug fixes, feat
 
 ## Support
 
-Found an issue? Please open an issue on GitHub.
+If you find this project useful and would like to support its development, you can donate via:
+- **Ko-fi**: https://ko-fi.com/stephendo
+
+For issues or questions, please open an issue on GitHub.
 
 ---
 
