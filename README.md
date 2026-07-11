@@ -12,12 +12,11 @@ Phantom Dancer is a native macOS port and modernization of the Deceive project, 
 
 ## Features
 
-- **Cross-platform support**: Windows, macOS, and Linux
 - **Appear Offline**: Show as offline to your friends while maintaining full functionality
 - **Full Access**: Invite friends, accept invites, communicate in champion/agent select
 - **System Tray Integration**: Minimalist tray icon for easy management
 - **Presence Control**: Switch between online, offline, and mobile status
-- **Modern UI**: Built with Avalonia for a native look and feel on each platform
+- **Modern UI**: Built with Avalonia for a native look and feel on macOS
 - **Lightweight**: Efficient resource usage with single executable distribution
 
 ## How It Works
@@ -29,15 +28,11 @@ Phantom Dancer works by intercepting traffic between the Riot Client and chat se
 ### macOS
 Download `Phantom.app` or `Phantom.dmg` from the [Releases](https://github.com/stephendo-dev/phantom-dancer/releases) page.
 
-### Other Platforms
-- **Windows**: `Phantom-Windows.exe`
-- **Linux**: `Phantom` (executable)
-
 ## Building from Source
 
 ### Requirements
 - **.NET 9.0 SDK** or later
-- macOS 10.15+ (for macOS builds)
+- macOS 10.15+
 
 ### Build Steps
 
