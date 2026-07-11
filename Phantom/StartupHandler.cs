@@ -64,16 +64,22 @@ internal static class StartupHandler
             await Task.Delay(2000); // Riot Client takes a while to die
         }
 
-        try
+        // Only write logs to disk when explicitly enabled (env var PHANTOM_DEBUG=1).
+        // Writing every chat packet to disk on every read causes heavy disk I/O
+        // and noticeable system lag, so it's disabled by default.
+        if (Environment.GetEnvironmentVariable("PHANTOM_DEBUG") == "1")
         {
-            File.WriteAllText(Path.Combine(Persistence.DataDir, "debug.log"), string.Empty);
-            Trace.Listeners.Add(new TextWriterTraceListener(Path.Combine(Persistence.DataDir, "debug.log")));
-            Debug.AutoFlush = true;
-            Trace.WriteLine(DeceiveTitle);
-        }
-        catch
-        {
-            // ignored; just don't save logs if file is already being accessed
+            try
+            {
+                File.WriteAllText(Path.Combine(Persistence.DataDir, "debug.log"), string.Empty);
+                Trace.Listeners.Add(new TextWriterTraceListener(Path.Combine(Persistence.DataDir, "debug.log")));
+                Debug.AutoFlush = true;
+                Trace.WriteLine(DeceiveTitle);
+            }
+            catch
+            {
+                // ignored; just don't save logs if file is already being accessed
+            }
         }
 
         // if we can't resolve deceive-localhost.molenzwiebel.xyz to 127.0.0.1, boom

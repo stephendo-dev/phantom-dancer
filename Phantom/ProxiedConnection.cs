@@ -48,32 +48,44 @@ internal class ProxiedConnection
             do
             {
                 byteCount = await Incoming.ReadAsync(bytes, 0, bytes.Length);
+                if (byteCount == 0)
+                    break;
+
+                // Fast path: only decode to a string when the packet might be a
+                // presence stanza or a message involving our fake player. For the
+                // vast majority of packets we just forward the raw bytes, which
+                // avoids expensive UTF-8 decoding and XML parsing on the hot path.
+                var needsInspection = MightContain(bytes, byteCount, PresenceMarker)
+                                      || MightContain(bytes, byteCount, FakePlayerMarker);
+
+                if (!needsInspection)
+                {
+                    await Outgoing.WriteAsync(bytes, 0, byteCount);
+                    if (InsertedFakePlayer && !SentFakePlayerPresence)
+                        await SendFakePlayerPresenceAsync();
+                    continue;
+                }
 
                 var content = Encoding.UTF8.GetString(bytes, 0, byteCount);
 
                 // If this is possibly a presence stanza, rewrite it.
                 if (content.Contains("<presence") && MainController.Enabled)
                 {
-                    Trace.WriteLine("<!--RC TO SERVER ORIGINAL-->" + content);
                     await PossiblyRewriteAndResendPresenceAsync(content, MainController.Status);
                 }
                 else if (content.Contains("41c322a1-b328-495b-a004-5ccd3e45eae8@eu1.pvp.net"))
                 {
                     await MainController.HandleChatMessage(content);
-
-                    //Don't send anything involving our fake user to chat servers
-                    Trace.WriteLine("<!--RC TO SERVER REMOVED-->" + content);
+                    // Don't send anything involving our fake user to chat servers
                 }
                 else
                 {
                     await Outgoing.WriteAsync(bytes, 0, byteCount);
-                    // don't log anything that contains a JWT
-                    if (!content.Contains("token>")) Trace.WriteLine("<!--RC TO SERVER-->" + content);
                 }
 
                 if (InsertedFakePlayer && !SentFakePlayerPresence)
                     await SendFakePlayerPresenceAsync();
-            } while (byteCount != 0 && Connected);
+            } while (Connected);
         }
         catch (Exception e)
         {
@@ -82,7 +94,6 @@ internal class ProxiedConnection
         }
         finally
         {
-            Trace.WriteLine("Incoming closed.");
             OnConnectionErrored();
         }
     }
@@ -97,32 +108,35 @@ internal class ProxiedConnection
             do
             {
                 byteCount = await Outgoing.ReadAsync(bytes, 0, bytes.Length);
-                var content = Encoding.UTF8.GetString(bytes, 0, byteCount);
+                if (byteCount == 0)
+                    break;
 
-                // Insert fake player into roster
-                const string roster = "<query xmlns='jabber:iq:riotgames:roster'>";
-                if (!InsertedFakePlayer && content.Contains(roster))
+                // Fast path: we only ever need to modify the packet that contains
+                // the roster (to insert our fake player). Everything else is
+                // forwarded raw without decoding.
+                if (!InsertedFakePlayer && MightContain(bytes, byteCount, RosterMarker))
                 {
-                    InsertedFakePlayer = true;
-                    Trace.WriteLine("<!--SERVER TO RC ORIGINAL-->" + content);
-                    content = content.Insert(content.IndexOf(roster, StringComparison.Ordinal) + roster.Length,
-                        "<item jid='41c322a1-b328-495b-a004-5ccd3e45eae8@eu1.pvp.net' name='&#9;Phantom Active!' subscription='both' puuid='41c322a1-b328-495b-a004-5ccd3e45eae8'>" +
-                        "<group priority='9999'>Phantom</group>" +
-                        "<state>online</state>" +
-                        "<id name='&#9;Phantom Active!' tagline='...'/>" +
-                        "<lol name='&#9;Phantom Active!'/>" +
-                        "<platforms><riot name='&#9;Phantom Active' tagline='...'/></platforms>" +
-                        "</item>");
-                    var contentBytes = Encoding.UTF8.GetBytes(content);
-                    await Incoming.WriteAsync(contentBytes, 0, contentBytes.Length);
-                    Trace.WriteLine("<!--DECEIVE TO RC-->" + content);
+                    var content = Encoding.UTF8.GetString(bytes, 0, byteCount);
+                    const string roster = "<query xmlns='jabber:iq:riotgames:roster'>";
+                    if (content.Contains(roster))
+                    {
+                        InsertedFakePlayer = true;
+                        content = content.Insert(content.IndexOf(roster, StringComparison.Ordinal) + roster.Length,
+                            "<item jid='41c322a1-b328-495b-a004-5ccd3e45eae8@eu1.pvp.net' name='&#9;Phantom Active!' subscription='both' puuid='41c322a1-b328-495b-a004-5ccd3e45eae8'>" +
+                            "<group priority='9999'>Phantom</group>" +
+                            "<state>online</state>" +
+                            "<id name='&#9;Phantom Active!' tagline='...'/>" +
+                            "<lol name='&#9;Phantom Active!'/>" +
+                            "<platforms><riot name='&#9;Phantom Active' tagline='...'/></platforms>" +
+                            "</item>");
+                        var contentBytes = Encoding.UTF8.GetBytes(content);
+                        await Incoming.WriteAsync(contentBytes, 0, contentBytes.Length);
+                        continue;
+                    }
                 }
-                else
-                {
-                    await Incoming.WriteAsync(bytes, 0, byteCount);
-                    Trace.WriteLine("<!--SERVER TO RC-->" + content);
-                }
-            } while (byteCount != 0 && Connected);
+
+                await Incoming.WriteAsync(bytes, 0, byteCount);
+            } while (Connected);
         }
         catch (Exception e)
         {
@@ -131,9 +145,46 @@ internal class ProxiedConnection
         }
         finally
         {
-            Trace.WriteLine("Outgoing closed.");
             OnConnectionErrored();
         }
+    }
+
+    // Byte markers used for cheap substring pre-checks before decoding to UTF-8.
+    private static readonly byte[] PresenceMarker = Encoding.UTF8.GetBytes("<presence");
+    private static readonly byte[] FakePlayerMarker = Encoding.UTF8.GetBytes("41c322a1-b328-495b-a004-5ccd3e45eae8");
+    private static readonly byte[] RosterMarker = Encoding.UTF8.GetBytes("jabber:iq:riotgames:roster");
+
+    /// <summary>
+    /// Cheap byte-level substring search so we can skip UTF-8 decoding for
+    /// packets that clearly don't need to be inspected/rewritten.
+    /// </summary>
+    private static bool MightContain(byte[] haystack, int length, byte[] needle)
+    {
+        if (needle.Length == 0 || length < needle.Length)
+            return false;
+
+        var last = length - needle.Length;
+        var first = needle[0];
+        for (var i = 0; i <= last; i++)
+        {
+            if (haystack[i] != first)
+                continue;
+
+            var match = true;
+            for (var j = 1; j < needle.Length; j++)
+            {
+                if (haystack[i + j] != needle[j])
+                {
+                    match = false;
+                    break;
+                }
+            }
+
+            if (match)
+                return true;
+        }
+
+        return false;
     }
 
     private async Task PossiblyRewriteAndResendPresenceAsync(string content, string targetStatus)
@@ -230,7 +281,6 @@ internal class ProxiedConnection
 
             var bytes = Encoding.UTF8.GetBytes(sb.ToString());
             await Outgoing.WriteAsync(bytes, 0, bytes.Length);
-            Trace.WriteLine("<!--DECEIVE TO SERVER-->" + sb);
         }
         catch (Exception e)
         {
@@ -330,7 +380,6 @@ internal class ProxiedConnection
 
         var bytes = Encoding.UTF8.GetBytes(presenceMessage);
         await Incoming.WriteAsync(bytes, 0, bytes.Length);
-        Trace.WriteLine("<!--DECEIVE TO RC-->" + presenceMessage);
     }
 
     public async Task SendMessageFromFakePlayerAsync(string message)
@@ -345,7 +394,6 @@ internal class ProxiedConnection
 
         var bytes = Encoding.UTF8.GetBytes(chatMessage);
         await Incoming.WriteAsync(bytes, 0, bytes.Length);
-        Trace.WriteLine("<!--DECEIVE TO RC-->" + chatMessage);
     }
 
     public async Task UpdateStatusAsync(string newStatus)
