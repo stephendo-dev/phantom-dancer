@@ -1,44 +1,144 @@
-![Deceive Logo](http://i.thijsmolendijk.nl/deceive.png)
+# Phantom Dancer
 
-[![Discord](https://discordapp.com/api/guilds/249481856687407104/widget.png?style=shield)](https://discord.gg/bfxdsRC)
+A modern macOS desktop application that allows you to appear offline in League of Legends, VALORANT, and Legends of Runeterra without losing any functionality.
 
-> [!CAUTION]
-> The `deceive.app` website is **UNRELATED** to this project and does not represent this project. **THE DOWNLOAD ON THAT SITE CONTAINS MALWARE**. If you downloaded anything from `deceive.app`, reinstall your PC.
+## About
 
-# :tophat: Deceive
+Phantom Dancer is a native macOS port and modernization of the Deceive project, rebuilt from the ground up using modern .NET 9.0 and Avalonia framework. This project brings the offline appearance functionality to macOS users through a clean, native desktop experience.
 
-Deceive allows you to appear offline in League of Legends, VALORANT and Legends of Runeterra without any loss of functionality! Talk to your friends, communicate in champion select and queue up together, all while sneakily appearing offline to all your friends.
+**Original Project**: [Deceive by Thijs Molendijk](https://github.com/molenzwiebel/Deceive)
 
-Once started, Deceive will be a little icon in your notification tray that allows you to manage your chat presence, whether it be online, offline, or mobile.
+## Features
 
-# FAQ
+- **Cross-platform support**: Windows, macOS, and Linux
+- **Appear Offline**: Show as offline to your friends while maintaining full functionality
+- **Full Access**: Invite friends, accept invites, communicate in champion/agent select
+- **System Tray Integration**: Minimalist tray icon for easy management
+- **Presence Control**: Switch between online, offline, and mobile status
+- **Modern UI**: Built with Avalonia for a native look and feel on each platform
+- **Lightweight**: Efficient resource usage with single executable distribution
 
-### Where can I download Deceive?
-Click the [Releases](https://github.com/molenzwiebel/Deceive/releases) tab at the top to download the latest version.
+## How It Works
 
-### What platforms does Deceive support?
-Deceive now supports **Windows**, **macOS**, and **Linux**! Download the version for your platform from the Releases page:
-- **Windows**: `Deceive-Windows.exe`
-- **macOS**: `Deceive.app` (or `Deceive.dmg`)
-- **Linux**: `Deceive` (executable)
+Phantom Dancer works by intercepting traffic between the Riot Client and chat servers, allowing you to control your presence without affecting any game functionality. All communication features remain fully operational.
 
-### Can I still invite people? Can they invite me?
-Your friends list will work as normal, which means that you can invite everyone. Your friends will not be able to invite you, even if they enter your name manually.
+## Installation
 
-### Can I talk in lobbies/champion/agent select?
-Yes, you can talk in lobbies just fine. Only your global "presence" is filtered.
+### macOS
+Download `Phantom.app` or `Phantom.dmg` from the [Releases](https://github.com/yourusername/phantom-dancer/releases) page.
 
-### How do I use Deceive with a specific game?
-The first time you launch Deceive, you will be able to choose which game to launch and whether to remember that decision. You can also use the Deceive tray icon to launch a different game.
+### Other Platforms
+- **Windows**: `Phantom-Windows.exe`
+- **Linux**: `Phantom` (executable)
 
-You can also launch Deceive with `lol`, `lor`, or `valorant` as command-line argument to automatically launch your game of choice.
+## Building from Source
+
+### Requirements
+- **.NET 9.0 SDK** or later
+- macOS 10.15+ (for macOS builds)
+
+### Build Steps
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/yourusername/phantom-dancer.git
+   cd phantom-dancer
+   ```
+
+2. Restore dependencies:
+   ```bash
+   dotnet restore
+   ```
+
+3. Build the project:
+   ```bash
+   dotnet build
+   ```
+
+4. Run the application:
+   ```bash
+   dotnet run --project Phantom/Phantom.csproj
+   ```
+
+### Build Release Executable
+```bash
+dotnet publish -c Release
+```
+
+## FAQ
+
+### Can I invite people? Can they invite me?
+Your friends list works normally - you can invite everyone. Friends won't be able to invite you, but they can still accept your invites.
+
+### Can I communicate in champion/agent select?
+Yes! Only your global presence is filtered. All in-game communication works perfectly.
+
+### How do I choose which game to launch?
+On first launch, Phantom Dancer will ask which game you want to connect to. You can change this anytime using the tray icon. You can also launch with command-line arguments:
+```bash
+PhantomDancer lol        # League of Legends
+PhantomDancer valorant   # VALORANT
+PhantomDancer lor        # Legends of Runeterra
+```
 
 ### Is this approved by Riot?
-Riot has confirmed that [you won't get banned](https://i.thijsmolendijk.nl/deceive_ok.png) for using Deceive. It may break at any time though.
+Riot has confirmed that you won't get banned for using Deceive (the original project). However, modifications may break at any time.
 
-### How do I solve the "failing to resolve some required domains" issue?
-Deceive works by sitting between the Riot Client and the chat servers. To do that, it needs to intercept traffic, which involves giving the client a different address to connect to. We use `deceive-localhost.molenzwiebel.xyz`, which normally resolves to your local computer. For some network setups/ISPs/school/work networks, this domain does not resolve. If you are on such a network, you'll need to either change your DNS to something like [Cloudflare's 1.1.1.1](https://developers.cloudflare.com/1.1.1.1/setup/windows/) or [Google's 8.8.8.8](https://developers.google.com/speed/public-dns/docs/using), or [manually add](https://kb.parallels.com/en/129398) the entry `127.0.0.1 deceive-localhost.molenzwiebel.xyz` to your `hosts` file. Note that for both of these options you will need Administrator access on your PC. If you are having trouble with this step, Google or LLMs like ChatGPT can usually walk you through the required steps.
+### I'm getting DNS resolution errors
+Phantom Dancer intercepts traffic using `deceive-localhost.molenzwiebel.xyz`. If your network doesn't resolve this domain, try:
 
-### I'm more of a visual learner. Do you have a video?
-Sure thing! Just click the preview below:  
-[![Youtube Preview](http://img.youtube.com/vi/bfsbtd39GqE/maxresdefault.jpg)](https://youtu.be/bfsbtd39GqE)
+1. **Change DNS** to Cloudflare (1.1.1.1) or Google (8.8.8.8)
+2. **Edit hosts file** and add:
+   ```
+   127.0.0.1 deceive-localhost.molenzwiebel.xyz
+   ```
+
+For detailed instructions, search "how to edit hosts file [your OS]".
+
+## Technology Stack
+
+- **Framework**: .NET 9.0
+- **UI Framework**: Avalonia 11.0
+- **Architecture**: MVVM (Model-View-ViewModel)
+- **Key Dependencies**:
+  - Avalonia.Desktop - Cross-platform UI
+  - CommunityToolkit.Mvvm - MVVM utilities
+  - EmbedIO - Web server for communication
+  - System.CommandLine - Command-line parsing
+
+## Project Structure
+
+```
+phantom-dancer/
+├── Phantom/                    # Main application
+│   ├── Phantom.csproj         # Project file
+│   ├── Resources/             # Icons and assets
+│   │   ├── phantom.ico
+│   │   ├── tray.png
+│   │   ├── PhantomDancer.icns # macOS icon
+│   │   └── games/             # Game icons
+│   └── ...
+├── Phantom.sln                # Solution file
+├── scripts/                   # Build utilities
+└── README.md
+```
+
+## License
+
+Licensed under the MIT License - see the LICENSE file for details.
+
+## Acknowledgments
+
+This project is a modernized port of [Deceive](https://github.com/molenzwiebel/Deceive) by Thijs Molendijk. The core functionality and approach remain faithful to the original project while being rebuilt for modern .NET and expanded to macOS with native support.
+
+## Contributing
+
+Contributions are welcome! Feel free to submit Pull Requests for bug fixes, features, or improvements.
+
+## Support
+
+Found an issue? Please open an issue on GitHub.
+
+---
+
+**Note**: This is a third-party project. It is not affiliated with, endorsed by, or in any way associated with Riot Games, Inc. or any of its properties.
