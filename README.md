@@ -10,7 +10,7 @@ A modern macOS desktop application that allows you to appear offline in League o
 
 ## About
 
-Phantom Dancer is a native macOS port and modernization of the Deceive project, rebuilt from the ground up using modern .NET 9.0 and Avalonia framework. This project brings the offline appearance functionality to macOS users through a clean, native desktop experience.
+Phantom Dancer is a native macOS port and modernization of the Deceive project, rebuilt from the ground up using .NET 10 and Avalonia. This project brings the offline appearance functionality to macOS users through a clean, native desktop experience.
 
 **Original Project**: [Deceive by Thijs Molendijk](https://github.com/molenzwiebel/Deceive)
 
@@ -41,7 +41,7 @@ Download `Phantom.app` or `Phantom.dmg` from the [Releases](https://github.com/s
 ## Building from Source
 
 ### Requirements
-- **.NET 9.0 SDK** or later
+- **.NET 10 SDK** or later
 - macOS 10.15+
 
 ### Build Steps
@@ -104,7 +104,7 @@ For detailed instructions, search "how to edit hosts file [your OS]".
 
 ## Technology Stack
 
-- **Framework**: .NET 9.0
+- **Framework**: .NET 10
 - **UI Framework**: Avalonia 11.0
 - **Architecture**: MVVM (Model-View-ViewModel)
 - **Key Dependencies**:
