@@ -39,5 +39,10 @@ public enum LaunchGame
     ///     Automatically pick which game to launch, using either the configured
     ///     default launch method or prompting, depending on previous runs.
     /// </summary>
-    Auto
+    Auto,
+
+    /// <summary>
+    ///     Attempt to start the standalone Teamfight Tactics client.
+    /// </summary>
+    TeamfightTactics
 }

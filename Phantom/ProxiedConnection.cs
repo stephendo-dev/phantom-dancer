@@ -242,6 +242,9 @@ internal class ProxiedConnection
                 presence.Element("games")?.Element("keystone")?.Remove();
                 presence.Element("games")?.Element("riot_client")?.Remove();
 
+                // The standalone TFT client publishes a separate game presence.
+                presence.Element("games")?.Element("teamfighttactics")?.Remove();
+
                 // Extracts current VALORANT from the user's own presence, so that we can show a fake
                 // player with the proper version and avoid "Version Mismatch" from being shown.
                 //
