@@ -27,6 +27,7 @@ internal class GameSelectDialog : Window
         var buttons = new StackPanel { Spacing = 8 };
 
         buttons.Children.Add(MakeGameButton("League of Legends", LaunchGame.LoL));
+        buttons.Children.Add(MakeGameButton("Teamfight Tactics", LaunchGame.TeamfightTactics));
         buttons.Children.Add(MakeGameButton("VALORANT", LaunchGame.VALORANT));
         buttons.Children.Add(MakeGameButton("Legends of Runeterra", LaunchGame.LoR));
         buttons.Children.Add(MakeGameButton("Riot Client only", LaunchGame.RiotClient));

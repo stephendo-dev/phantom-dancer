@@ -89,6 +89,7 @@ internal static class Utils
         var riotCandidates = Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName)
             .Where(process => process.Id != Process.GetCurrentProcess().Id).ToList();
         riotCandidates.AddRange(Process.GetProcessesByName("LeagueClient"));
+        riotCandidates.AddRange(Process.GetProcessesByName("TFTClient-Mac-Shipping"));
         riotCandidates.AddRange(Process.GetProcessesByName("LoR"));
         riotCandidates.AddRange(Process.GetProcessesByName("VALORANT-Win64-Shipping"));
         riotCandidates.AddRange(Process.GetProcessesByName("RiotClientServices"));

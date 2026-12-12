@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -131,6 +132,7 @@ internal static class StartupHandler
         var launchProduct = game switch
         {
             LaunchGame.LoL => "league_of_legends",
+            LaunchGame.TeamfightTactics => "teamfighttactics",
             LaunchGame.LoR => "bacon",
             LaunchGame.VALORANT => "valorant",
             LaunchGame.Lion => "lion",
@@ -153,11 +155,27 @@ internal static class StartupHandler
             return;
         }
 
-        // Step 5: Launch Riot Client (+game)
+        var mainController = new MainController();
+
+        // Subscribe before launch so the first client config response can start the chat listener.
+        var servingClients = 0;
+        proxyServer.PatchedChatServer += (_, args) =>
+        {
+            if (args.ChatHost is not null && Interlocked.Exchange(ref servingClients, 1) == 0)
+            {
+                Trace.WriteLine($"The original chat server details were {args.ChatHost}:{args.ChatPort}");
+                mainController.StartServingClients(listener, serverCertificate, args.ChatHost, args.ChatPort);
+            }
+        };
+
+        // Launch the Riot Client with the selected game, if any.
         var startArgs = new ProcessStartInfo { FileName = riotClientPath, Arguments = $"--client-config-url=\"http://127.0.0.1:{proxyServer.ConfigPort}\"" };
 
         if (launchProduct is not null)
             startArgs.Arguments += $" --launch-product={launchProduct} --launch-patchline={gamePatchline}";
+
+        if (game == LaunchGame.TeamfightTactics)
+            startArgs.Arguments += " --allow-direct-launch";
 
         if (riotClientParams is not null)
             startArgs.Arguments += $" {riotClientParams}";
@@ -173,28 +191,10 @@ internal static class StartupHandler
             ListenToRiotClientExit(riotClient);
         }
 
-        var mainController = new MainController();
-
         // Show the menu bar (tray) icon so the user can control Phantom Dancer without
         // ever touching the terminal.
         var trayIcon = new TrayIconManager(mainController);
         trayIcon.Initialize();
-
-        // Step 6: Get chat server and port for this player by listening to event from ConfigProxy.
-        var servingClients = false;
-        proxyServer.PatchedChatServer += (_, args) =>
-        {
-            Trace.WriteLine($"The original chat server details were {args.ChatHost}:{args.ChatPort}");
-
-            // Step 7: Start serving incoming connections and proxy them!
-            if (servingClients)
-                return;
-            servingClients = true;
-            if (args.ChatHost is not null)
-            {
-                mainController.StartServingClients(listener, serverCertificate, args.ChatHost, args.ChatPort);
-            }
-        };
 
         // The Avalonia application lifetime keeps the process (and the tray icon)
         // alive, so we simply return here and let the event loop take over.
