@@ -79,7 +79,7 @@ internal class ConfigProxy
     private async Task ProxyAndRewriteResponseAsync(IHttpContext ctx)
     {
         var url = ConfigUrl + ctx.Request.RawUrl;
-        Trace.WriteLine("Received client proxy request to URL: " + url);
+        Trace.WriteLine("Received client configuration request.");
 
         using var message = new HttpRequestMessage(HttpMethod.Get, url);
         // Cloudflare bitches at us without a user agent.
@@ -96,7 +96,6 @@ internal class ConfigProxy
         Trace.WriteLine("Received response from clientconfig service with status code: " + result.StatusCode);
         var content = await result.Content.ReadAsStringAsync();
         var modifiedContent = content;
-        Trace.WriteLine("ORIGINAL CLIENTCONFIG: " + content);
 
         // sometimes riot yields an internal error with content that is definitely
         // not json. we can just forward it to the riot client, which will retry
@@ -162,7 +161,6 @@ internal class ConfigProxy
             }
 
             modifiedContent = JsonSerializer.Serialize(configObject);
-            Trace.WriteLine("MODIFIED CLIENTCONFIG: " + modifiedContent);
 
             if (riotChatHost is not null && riotChatPort != 0)
                 PatchedChatServer?.Invoke(this, new ChatServerEventArgs { ChatHost = riotChatHost, ChatPort = riotChatPort });
